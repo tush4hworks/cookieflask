@@ -1,4 +1,4 @@
 flask
-selenium==4.11.2
+selenium
 uwsgi
 flask-cors

@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cookieflask-deployment
+  namespace: tsharma
+  labels:
+    app: cookieflask
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cookieflask
+  template:
+    metadata:
+      labels:
+        app: cookieflask
+    spec:
+      containers:
+        - name: cookieflask
+          image: docker-sandbox.infra.cloudera.com/e2einterop/docker_cookieflask:updated
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cookieflask-service
+  namespace: tsharma
+spec:
+  selector:
+    app: cookieflask
+  ports:
+    - protocol: TCP
+      port: 80         # service port exposed inside cluster
+      targetPort: 8080 # container port
+  type: ClusterIP
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cookieflask-ingress
+  namespace: tsharma
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  rules:
+    - host: cookie-flask.rke-us-west-03.kc.cloudera.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: cookieflask-service
+                port:
+                  number: 80

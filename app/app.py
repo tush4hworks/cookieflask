@@ -1,11 +1,18 @@
-from flask import Flask, request, make_response, jsonify, abort
+import logging
 
+from flask import Flask, request, make_response, jsonify, abort
 from fetch_cookie import get_cookie, finder
 from flask_cors import CORS
+
+logging.basicConfig(level='INFO', format="%(asctime)s %(message)s")
 
 app = Flask(__name__)
 
 CORS(app)
+
+@app.route("/", methods=['GET'])
+def health():
+    return jsonify({"status": "Application Healthy"}, 200)
 
 @app.route("/api/cookie", methods=['POST'])
 def newcookies():
@@ -50,4 +57,4 @@ def try_get_cookie(request, cookie_filter=None):
 
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5001, debug=True)
+    app.run(host='0.0.0.0', port=8080, debug=True)
