@@ -1,5 +1,6 @@
 import datetime
 import logging
+import subprocess
 from collections import namedtuple
 
 from selenium import webdriver
@@ -10,6 +11,7 @@ _ttf = 30
 
 
 def get_cookie(baseurl, username, password, username_finder, password_finder, button_finder, account_owner_finder, cookie_filter=None):
+    driver = None
     try:
         # below args are required for chrome to work in docker. This may break when run standalone
         chrome_options = webdriver.ChromeOptions()
@@ -37,9 +39,26 @@ def get_cookie(baseurl, username, password, username_finder, password_finder, bu
                 c = driver.get_cookie(cookie_filter)
         else:
             c = driver.get_cookies()
-        driver.quit()
         return c
     except Exception as e:
         logging.exception(e)
+        raise
+    finally:
+        _quit_driver(driver)
+
+
+def _quit_driver(driver):
+    if driver is None:
+        return
+    try:
         driver.quit()
-        raise e
+    except Exception as e:
+        logging.exception(e)
+        try:
+            process = getattr(getattr(driver, 'service', None), 'process', None)
+            if process is not None:
+                # kill the browser (chromedriver's child) first so it is not orphaned
+                subprocess.run(['pkill', '-KILL', '-P', str(process.pid)], check=False)
+                process.kill()
+        except Exception as kill_error:
+            logging.exception(kill_error)
